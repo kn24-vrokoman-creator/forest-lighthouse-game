@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forest Lighthouse — прототип ривка</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1712;--panel:#172d22;--gold:#f2d58a;--muted:#b7c8b7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#294b36,#0b1712 70%);color:#f5f0dc;font:16px system-ui,Arial,sans-serif}
+main{max-width:980px;margin:auto;padding:22px}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}h1{color:var(--gold);margin:0;font-size:clamp(22px,4vw,34px)}.tag{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;margin-top:16px}.panel{background:#172d22eF;border:1px solid #66816a;border-radius:16px;padding:15px;box-shadow:0 12px 35px #0005}
+canvas{width:100%;display:block;background:#0b1b13;border-radius:10px;border:1px solid #506a52;touch-action:none}
+h2{font-size:17px;color:var(--gold);margin:0 0 12px}.stat{display:flex;justify-content:space-between;margin:10px 0;color:var(--muted)}.stat b{color:#fff}.meter{height:10px;background:#34483a;border-radius:9px;overflow:hidden}.meter span{display:block;height:100%;width:100%;background:var(--gold);transition:width .08s}
+label{display:block;margin:16px 0 5px;color:var(--muted);font-size:14px}input{width:100%;accent-color:var(--gold)}.value{float:right;color:#fff;font-weight:700}
+button{background:var(--gold);color:#17251b;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.help{font-size:13px;color:var(--muted);line-height:1.55}.message{min-height:24px;color:var(--gold);font-size:14px;margin-top:9px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.side{order:2}}
+</style></head>
+<body><main>
+<div class="head"><div><h1>Таємниця лісового маяка</h1><div class="tag">Мікропрототип механіки: ривок персонажа</div></div><div class="tag">Керування: WASD / стрілки · Shift — ривок</div></div>
+<div class="layout">
+<section class="panel"><canvas id="game" width="720" height="420" aria-label="Ігрове поле з персонажем та перешкодами"></canvas>
+<div class="stat"><span>Стан ривка</span><b id="state">Готовий</b></div><div class="meter"><span id="coolbar"></span></div>
+<div class="actions"><button id="dashBtn">Виконати ривок (Shift)</button><button id="resetBtn">Скинути позицію</button></div><div class="message" id="message" aria-live="polite">Дістанься до маяка, використовуючи ривок для швидкого подолання ділянки.</div></section>
+<aside class="panel side"><h2>Налаштування механіки</h2>
+<label for="speed">Швидкість ривка <span class="value" id="speedVal">10</span></label><input id="speed" type="range" min="5" max="18" value="10">
+<label for="duration">Тривалість, мс <span class="value" id="durationVal">180</span></label><input id="duration" type="range" min="100" max="400" step="20" value="180">
+<label for="cooldown">Перезарядка, с <span class="value" id="cooldownVal">1.5</span></label><input id="cooldown" type="range" min="0.5" max="4" step="0.25" value="1.5">
+<hr style="border-color:#405b47;margin:18px 0"><h2>Мета тесту</h2><p class="help">Пройди від старту до маяка. Спробуй ривок біля кам'яної перешкоди. Після активації персонаж отримує короткий світловий слід, а індикатор показує перезарядку.</p><p class="help"><b>Позначення:</b> золотий круг — персонаж; жовтий маяк — фініш; сірі блоки — перешкоди.</p></aside>
+</div><p class="tag" style="text-align:center;margin-top:14px">Навчальний прототип для перевірки однієї механіки · Forest Lighthouse</p>
+</main>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const keys={};let player={x:55,y:350,r:12},dash={active:0,cool:0,dx:0,dy:0},trail=[];
+const goal={x:655,y:55,r:22},blocks=[{x:190,y:250,w:150,h:34},{x:390,y:130,w:42,h:190},{x:500,y:285,w:120,h:34}];
+let last=performance.now(),won=false;
+function params(){return{speed:+$('speed').value,duration:+$('duration').value,cooldown:+$('cooldown').value*1000}}
+function updateLabels(){ $('speedVal').textContent=$('speed').value;$('durationVal').textContent=$('duration').value;$('cooldownVal').textContent=(+$('cooldown').value).toFixed(2).replace(/0$/,'');}
+['speed','duration','cooldown'].forEach(id=>$(id).addEventListener('input',updateLabels));updateLabels();
+function reset(){player={x:55,y:350,r:12};dash={active:0,cool:0,dx:0,dy:0};trail=[];won=false;$('message').textContent='Позицію скинуто. Дістанься до маяка!';}
+$('resetBtn').onclick=reset;
+function doDash(){if(dash.cool>0||dash.active>0||won)return;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);if(!dx&&!dy)dx=1;let n=Math.hypot(dx,dy);dash.dx=dx/n;dash.dy=dy/n;dash.active=params().duration;dash.cool=params().cooldown;$('message').textContent='Ривок активовано!';}
+$('dashBtn').onclick=doDash;
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='shift')doDash();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function hit(x,y){return blocks.some(b=>x+player.r>b.x&&x-player.r<b.x+b.w&&y+player.r>b.y&&y-player.r<b.y+b.h)}
+function draw(){ctx.clearRect(0,0,720,420);ctx.fillStyle='#10291c';ctx.fillRect(0,0,720,420);
+for(let i=0;i<720;i+=36){ctx.strokeStyle='#1d3928';ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,420);ctx.stroke()}for(let j=0;j<420;j+=36){ctx.beginPath();ctx.moveTo(0,j);ctx.lineTo(720,j);ctx.stroke()}
+ctx.fillStyle='#6d6040';blocks.forEach(b=>{ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#a69a70';ctx.strokeRect(b.x,b.y,b.w,b.h)});
+ctx.fillStyle='#f2d58a';ctx.beginPath();ctx.arc(goal.x,goal.y,goal.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff1bd';ctx.font='bold 13px system-ui';ctx.fillText('МАЯК',goal.x-21,goal.y+4);
+trail.forEach(t=>{ctx.globalAlpha=t.life/180;ctx.fillStyle='#9ee7c0';ctx.beginPath();ctx.arc(t.x,t.y,player.r+4,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
+ctx.fillStyle='#f2d58a';ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;
+}
+function loop(now){let dt=Math.min(40,now-last);last=now;let p=params();if(dash.cool>0)dash.cool=Math.max(0,dash.cool-dt);
+let mx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),my=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+if(dash.active>0){let step=p.speed*dt/16;let nx=player.x+dash.dx*step,ny=player.y+dash.dy*step;if(!hit(nx,ny)){player.x=nx;player.y=ny;trail.push({x:player.x,y:player.y,life:180});}dash.active=Math.max(0,dash.active-dt);}
+else if(mx||my){let n=Math.hypot(mx,my);let nx=player.x+mx/n*3.2*dt/16,ny=player.y+my/n*3.2*dt/16;if(!hit(nx,ny)){player.x=nx;player.y=ny;}}
+player.x=Math.max(player.r,Math.min(720-player.r,player.x));player.y=Math.max(player.r,Math.min(420-player.r,player.y));
+trail.forEach(t=>t.life-=dt);trail=trail.filter(t=>t.life>0);
+if(Math.hypot(player.x-goal.x,player.y-goal.y)<player.r+goal.r&&!won){won=true;$('message').textContent='Успіх! Персонаж дістався до маяка.';}
+$('state').textContent=dash.active>0?'Виконується':dash.cool>0?'Перезарядка':'Готовий';$('coolbar').style.width=(100*(1-dash.cool/p.cooldown))+'%';draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script></body></html>
