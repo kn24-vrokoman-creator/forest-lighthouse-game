@@ -38,7 +38,7 @@ function updateLabels(){ $('speedVal').textContent=$('speed').value;$('durationV
 ['speed','duration','cooldown'].forEach(id=>$(id).addEventListener('input',updateLabels));updateLabels();
 function reset(){player={x:55,y:350,r:12};dash={active:0,cool:0,dx:0,dy:0};trail=[];won=false;$('message').textContent='Позицію скинуто. Дістанься до маяка!';}
 $('resetBtn').onclick=reset;
-function doDash(){if(dash.cool>0||dash.active>0||won)return;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);if(!dx&&!dy)dx=1;let n=Math.hypot(dx,dy);dash.dx=dx/n;dash.dy=dy/n;dash.active=params().duration;dash.cool=params().cooldown;$('message').textContent='Ривок активовано!';}
+function doDash(){if(dash.cool>0||dash.active>0||won)return;let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);if(!dx&&!dy)dx=1;let n=Math.hypot(dx,dy);dash.dx=dx/n;dash.dy=dy/n;dash.active=params().duration;dash.cool=params().cooldown;$('message').textContent='Ривок активовано!';}
 $('dashBtn').onclick=doDash;
 addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='shift')doDash();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -51,7 +51,7 @@ trail.forEach(t=>{ctx.globalAlpha=t.life/180;ctx.fillStyle='#9ee7c0';ctx.beginPa
 ctx.fillStyle='#f2d58a';ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;
 }
 function loop(now){let dt=Math.min(40,now-last);last=now;let p=params();if(dash.cool>0)dash.cool=Math.max(0,dash.cool-dt);
-let mx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),my=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+let mx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),my=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
 if(dash.active>0){let step=p.speed*dt/16;let nx=player.x+dash.dx*step,ny=player.y+dash.dy*step;if(!hit(nx,ny)){player.x=nx;player.y=ny;trail.push({x:player.x,y:player.y,life:180});}dash.active=Math.max(0,dash.active-dt);}
 else if(mx||my){let n=Math.hypot(mx,my);let nx=player.x+mx/n*3.2*dt/16,ny=player.y+my/n*3.2*dt/16;if(!hit(nx,ny)){player.x=nx;player.y=ny;}}
 player.x=Math.max(player.r,Math.min(720-player.r,player.x));player.y=Math.max(player.r,Math.min(420-player.r,player.y));
